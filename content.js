@@ -1,9 +1,7 @@
 // ============================================================
 // Brand Concierge Injector - content.js
-// Mirrors the pattern from ao_concierge_demo.html:
-//   - Alloy stub + CDN scripts loaded eagerly in background
-//   - FAB button → modal dialog on click
-//   - BC bootstrapped once on first FAB click
+// Injects an inline Brand Concierge experience after the host page is fully loaded.
+// Alloy runs in an isolated namespace so the host page's datastream is unaffected.
 // All brand strings and credentials come from the options page.
 // ============================================================
 
@@ -12,6 +10,7 @@ const DEFAULT_ALLOY_CDN = "https://cdn1.adoberesources.net/alloy/2.32.0/alloy.mi
 const DEFAULT_BC_CDN    = "https://experience.adobe.net/solutions/experience-platform-brand-concierge-web-agent/static-assets/main.js";
 const DEFAULT_EDGE_DOMAIN = "edge.adobedc.net";
 const BC_ALLOY_INSTANCE = "bcAlloy";
+const BC_TARGET_XPATH = "/html/body/div[2]/div/div/main/div/div/div/div/div/div[1]/div/div/div[2]";
 
 // Populated by waitForBridgeConfig() before init runs
 let _storedConfig = {};
@@ -51,33 +50,6 @@ function waitForBridgeConfig(maxWaitMs = 2000) {
     }, maxWaitMs);
   });
 }
-
-const CHAT_ICON_SVG = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-  <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.17L4 17.17V4h16v12z"/>
-  <path d="M7 9h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2z"/>
-</svg>`;
-
-const SPARKLE_SVG = `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M12 2L13.5 9.5L21 11L13.5 12.5L12 20L10.5 12.5L3 11L10.5 9.5L12 2Z"
-        fill="url(#bc-sparkle-grad)" stroke="url(#bc-sparkle-grad)" stroke-width="0.5"
-        stroke-linejoin="round"/>
-  <path d="M19 2L19.75 5.25L23 6L19.75 6.75L19 10L18.25 6.75L15 6L18.25 5.25L19 2Z"
-        fill="url(#bc-sparkle-grad2)" stroke-linejoin="round"/>
-  <defs>
-    <linearGradient id="bc-sparkle-grad" x1="3" y1="2" x2="21" y2="20" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#e8445a"/>
-      <stop offset="100%" stop-color="#7c3aed"/>
-    </linearGradient>
-    <linearGradient id="bc-sparkle-grad2" x1="15" y1="2" x2="23" y2="10" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#e8445a"/>
-      <stop offset="100%" stop-color="#7c3aed"/>
-    </linearGradient>
-  </defs>
-</svg>`;
-
-const ARROW_SVG = `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M9 18l6-6-6-6" stroke="#9ca3af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>`;
 
 // ── CDN loading ───────────────────────────────────────────────
 
@@ -168,65 +140,169 @@ function ensureSetup() {
 
 // ── HTML injection ────────────────────────────────────────────
 
-function injectUI() {
-  if (document.getElementById("bc-fab-button")) return;
-
-  const brandName = _storedConfig.brandName || "AI Concierge";
-
-  // FAB — inserted at the target XPath, falling back to body
-  const fab = document.createElement("button");
-  fab.id = "bc-fab-button";
-  fab.setAttribute("aria-label", `Open ${brandName}`);
-  fab.innerHTML = `
-    <span class="bc-fab-inner">
-      <span class="bc-fab-sparkle">${SPARKLE_SVG}</span>
-      <span class="bc-fab-label">Ask a question</span>
-      <span class="bc-fab-arrow">${ARROW_SVG}</span>
-    </span>
-  `;
-  document.body.appendChild(fab);
-
-  // Backdrop + modal — always appended to body
-  document.body.insertAdjacentHTML("beforeend", `
-    <div id="bc-modal-backdrop"></div>
-
-    <div id="bc-chat-modal" role="dialog" aria-modal="true" aria-label="${brandName}">
-      <div class="bc-modal-hdr">
-        <div class="bc-modal-hdr__left">
-          <div class="bc-modal-hdr__icon">${CHAT_ICON_SVG}</div>
-          <span class="bc-modal-hdr__title">${brandName}</span>
-        </div>
-        <div class="bc-modal-hdr__controls">
-          <button id="bc-btn-close" class="bc-ctrl-btn" title="Close" aria-label="Close chat">&#x00D7;</button>
-        </div>
-      </div>
-      <div class="bc-modal-body">
-        <div id="brand-concierge-mount"></div>
-      </div>
-    </div>
-  `);
+function getElementByXPath(xpath) {
+  return document.evaluate(
+    xpath,
+    document,
+    null,
+    XPathResult.FIRST_ORDERED_NODE_TYPE,
+    null
+  ).singleNodeValue;
 }
 
-// ── State machine (fab ↔ chat) ────────────────────────────────
+function waitForXPath(xpath, maxWaitMs = 30000) {
+  return new Promise((resolve, reject) => {
+    const immediate = getElementByXPath(xpath);
+    if (immediate) {
+      resolve(immediate);
+      return;
+    }
 
-let currentState = "fab";
+    const observer = new MutationObserver(() => {
+      const target = getElementByXPath(xpath);
+      if (!target) return;
+      observer.disconnect();
+      clearTimeout(timeout);
+      resolve(target);
+    });
+
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    const timeout = setTimeout(() => {
+      observer.disconnect();
+      reject(new Error(`[BC] Target XPath was not found: ${xpath}`));
+    }, maxWaitMs);
+  });
+}
+
+function injectUI(target) {
+  const existing = document.getElementById("bc-inline-concierge");
+  if (existing) return existing;
+
+  const brandName = _storedConfig.brandName || "Australia Post Concierge";
+  const backdrop = document.createElement("div");
+  backdrop.id = "bc-modal-backdrop";
+  backdrop.setAttribute("aria-hidden", "true");
+
+  const section = document.createElement("section");
+  section.id = "bc-inline-concierge";
+  section.setAttribute("role", "region");
+  section.setAttribute("aria-label", brandName);
+  section.setAttribute("aria-modal", "false");
+  section.innerHTML = `
+    <button id="bc-modal-close" type="button">&times;</button>
+    <div id="bc-inline-welcome">
+      <div class="bc-welcome-content">
+        <h2 class="bc-welcome-heading"></h2>
+        <p class="bc-welcome-subheading"></p>
+        <button class="bc-welcome-prompt" type="button">
+          <span class="bc-welcome-sparkle" aria-hidden="true">✣</span>
+          <span class="bc-welcome-placeholder"></span>
+          <span class="bc-welcome-send" aria-hidden="true">▷</span>
+        </button>
+        <div class="bc-welcome-suggestions" aria-label="Suggested questions"></div>
+        <p class="bc-welcome-disclaimer"></p>
+      </div>
+    </div>
+    <div id="brand-concierge-mount"></div>
+  `;
+
+  section.querySelector("#bc-modal-close").setAttribute("aria-label", `Close ${brandName}`);
+  populateInlineWelcome(section);
+  document.body.appendChild(backdrop);
+  target.appendChild(section);
+  initInteractionMode(section, backdrop);
+  return section;
+}
+
 let bcInitialized = false;
+let conciergeEngaged = false;
+let conciergeInlineAnchor = null;
 
-function setState(newState) {
-  currentState = newState;
-  const fab      = document.getElementById("bc-fab-button");
-  const modal    = document.getElementById("bc-chat-modal");
-  const backdrop = document.getElementById("bc-modal-backdrop");
+function populateInlineWelcome(section) {
+  const styleConfig = _storedConfig.styleConfig || {};
+  const text = styleConfig.text || {};
+  const configuredExamples = styleConfig.arrays?.["welcome.examples"] || [];
+  const fallbackExamples = [
+    "How do Parcel Lockers make regional deliveries easier?",
+    "How do I calculate domestic parcel postage costs?",
+    "Where can I get an exact postage estimate?",
+    "How do I request a Bluey coin collection back-order?",
+  ];
+  const examples = configuredExamples
+    .map((example) => typeof example === "string" ? example : example?.text)
+    .filter(Boolean)
+    .slice(0, 4);
 
-  if (newState === "fab") {
-    fab.classList.remove("bc-hidden");
-    modal.classList.remove("bc-visible");
-    backdrop.classList.remove("bc-visible");
-  } else {
-    fab.classList.add("bc-hidden");
-    modal.classList.add("bc-visible");
-    backdrop.classList.add("bc-visible");
+  section.querySelector(".bc-welcome-heading").textContent =
+    text["welcome.heading"] || "How can we help you today?";
+  section.querySelector(".bc-welcome-subheading").textContent =
+    text["welcome.subheading"] ||
+    "Track a parcel, find sending options, or get help from Australia Post.";
+  section.querySelector(".bc-welcome-placeholder").textContent =
+    text["input.placeholder"] || "What do you need help with today?";
+  section.querySelector(".bc-welcome-disclaimer").textContent =
+    styleConfig.disclaimer?.text ||
+    "AI responses may be inaccurate or misleading. Be sure to double-check answers and sources.";
+
+  const suggestions = section.querySelector(".bc-welcome-suggestions");
+  for (const question of examples.length ? examples : fallbackExamples) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "bc-welcome-suggestion";
+    button.innerHTML = '<span aria-hidden="true">✣</span><span></span>';
+    button.lastElementChild.textContent = question;
+    suggestions.appendChild(button);
   }
+}
+
+function setConciergeEngaged(engaged) {
+  const section = document.getElementById("bc-inline-concierge");
+  const backdrop = document.getElementById("bc-modal-backdrop");
+  if (!section || !backdrop || conciergeEngaged === engaged) return;
+
+  conciergeEngaged = engaged;
+
+  if (engaged) {
+    conciergeInlineAnchor = document.createComment("bc-inline-position");
+    section.parentNode.insertBefore(conciergeInlineAnchor, section);
+    document.body.appendChild(section);
+  }
+
+  section.classList.toggle("bc-engaged", engaged);
+  backdrop.classList.toggle("bc-visible", engaged);
+  document.documentElement.classList.toggle("bc-modal-open", engaged);
+  section.setAttribute("aria-modal", String(engaged));
+  section.setAttribute("role", engaged ? "dialog" : "region");
+
+  if (!engaged && conciergeInlineAnchor?.parentNode) {
+    conciergeInlineAnchor.parentNode.insertBefore(section, conciergeInlineAnchor);
+    conciergeInlineAnchor.remove();
+    conciergeInlineAnchor = null;
+  }
+
+  requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+}
+
+function initInteractionMode(section, backdrop) {
+  const closeButton = section.querySelector("#bc-modal-close");
+  const engage = () => setConciergeEngaged(true);
+  const disengage = () => setConciergeEngaged(false);
+
+  section.querySelector("#bc-inline-welcome").addEventListener("click", (event) => {
+    if (event.target.closest("button")) engage();
+  });
+  section.querySelector("#brand-concierge-mount").addEventListener("click", engage);
+  section.querySelector("#brand-concierge-mount").addEventListener("input", engage);
+
+  closeButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    disengage();
+  });
+  backdrop.addEventListener("click", disengage);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && conciergeEngaged) disengage();
+  });
 }
 
 function bootstrapBC() {
@@ -253,38 +329,8 @@ function bootstrapBC() {
   console.log("[BC] Brand Concierge bootstrapped");
 }
 
-async function handleFabClick() {
-  setState("chat");
-  try {
-    await ensureSetup();
-    bootstrapBC();
-  } catch (err) {
-    console.error("[BC] Setup failed:", err);
-  }
-}
-
-function handleClose() {
-  setState("fab");
-}
-
-// ── Event wiring ──────────────────────────────────────────────
-
-function initEventListeners() {
-  document.getElementById("bc-fab-button").addEventListener("click", handleFabClick);
-  document.getElementById("bc-btn-close").addEventListener("click", handleClose);
-  document.getElementById("bc-modal-backdrop").addEventListener("click", handleClose);
-
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && currentState !== "fab") handleClose();
-  });
-}
-
 // ── Theme application ─────────────────────────────────────────
-// Called AFTER injectUI() so elements exist.
-// Two-pronged: sets CSS custom properties on :root (for var()
-// references in injected.css) AND applies inline styles directly
-// via element.style — the latter is always CSP-safe and wins
-// regardless of any host-page CSS variable conflicts.
+// Called after injectUI() so the inline mount exists.
 
 function applyTheme() {
   const theme = _storedConfig.styleConfig?.theme;
@@ -302,19 +348,11 @@ function applyTheme() {
   root.style.setProperty("--bc-font",         font);
   root.style.setProperty("--bc-text",         text);
 
-  // 2. Direct element styles — definitive, CSP-safe, never overridden
-  const q = (sel) => document.querySelector(sel);
-  const hdr       = q("#bc-chat-modal .bc-modal-hdr");
-  const hdrIcon   = q("#bc-chat-modal .bc-modal-hdr__icon");
-  const hdrTitle  = q("#bc-chat-modal .bc-modal-hdr__title");
-  const fabLabel  = q("#bc-fab-button .bc-fab-label");
-  const toast     = document.getElementById("bc-status-toast");
-
-  if (hdr)      { hdr.style.background   = primary; }
-  if (hdrIcon)  { hdrIcon.style.background = primaryDark; }
-  if (hdrTitle) { hdrTitle.style.fontFamily = font; }
-  if (fabLabel) { fabLabel.style.fontFamily = font; fabLabel.style.color = text; }
-  if (toast)    { toast.style.background = primary; }
+  const inlineConcierge = document.getElementById("bc-inline-concierge");
+  if (inlineConcierge) {
+    inlineConcierge.style.fontFamily = font;
+    inlineConcierge.style.color = text;
+  }
 
   console.log("[BC] Theme applied →", { primary, primaryDark, font });
 }
@@ -344,22 +382,26 @@ async function init() {
   const siteDomain = _storedConfig.siteDomain;
   if (siteDomain && !window.location.hostname.endsWith(siteDomain)) return;
 
-  injectUI();        // create DOM elements first
-  applyTheme();      // then style them from stored theme config
-  initEventListeners();
-  setState("fab");
+  const target = await waitForXPath(BC_TARGET_XPATH);
+  injectUI(target);
+  applyTheme();
   showStatusToast();
 
-  // Pre-load Alloy + BC scripts in background so the first click is instant
-  ensureSetup().catch((err) =>
-    console.warn("[BC] Background pre-load failed:", err)
-  );
+  await ensureSetup();
+  bootstrapBC();
 
-  console.log("[BC] UI injected and ready", _storedConfig);
+  console.log("[BC] Inline UI injected and ready", {
+    targetXPath: BC_TARGET_XPATH,
+    config: _storedConfig,
+  });
 }
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", init);
+function start() {
+  init().catch((err) => console.error("[BC] Setup failed:", err));
+}
+
+if (document.readyState === "complete") {
+  start();
 } else {
-  init();
+  window.addEventListener("load", start, { once: true });
 }

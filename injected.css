@@ -5,214 +5,239 @@
 
 /* ── Theme variables (set dynamically by content.js from styleConfig.theme) ── */
 /*
-  --bc-primary        modal header bg, toast bg                (→ --color-button-submit)
-  --bc-primary-dark   modal header icon bg                     (→ --color-button-submit-hover)
-  --bc-text           label / body text                        (→ --color-text)
-  --bc-font           font family for extension chrome only    (→ --font-family)
+  --bc-primary        status and generated control accent       (→ --color-button-submit)
+  --bc-primary-dark   generated control hover accent            (→ --color-button-submit-hover)
+  --bc-text           inline experience text                    (→ --color-text)
+  --bc-font           inline experience font family             (→ --font-family)
 */
 
-/* ── FAB button — pill "Ask a question" style ─────────────────── */
+/* ── Inline Brand Concierge experience ───────────────────────── */
 
-#bc-fab-button {
-  position: fixed !important;
-  bottom: 32px !important;
-  right: 32px !important;
-  z-index: 10000 !important;
-  /* Gradient border via background + padding trick */
-  background: linear-gradient(135deg, #e8445a 0%, #c2185b 35%, #7c3aed 100%);
-  border: none;
-  border-radius: 50px;
-  padding: 2px;
-  cursor: pointer;
-  box-shadow: 0 4px 18px rgba(124, 58, 237, 0.22);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.3s ease, visibility 0.3s ease;
-}
-
-#bc-fab-button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 28px rgba(124, 58, 237, 0.35);
-}
-
-#bc-fab-button .bc-fab-inner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: #ffffff;
-  border-radius: 48px;
-  padding: 10px 16px 10px 14px;
-  white-space: nowrap;
-}
-
-#bc-fab-button .bc-fab-sparkle {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-#bc-fab-button .bc-fab-sparkle svg {
-  width: 20px;
-  height: 20px;
-}
-
-#bc-fab-button .bc-fab-label {
-  font-family: var(--bc-font, 'Trebuchet MS', Arial, sans-serif);
-  font-size: 14px;
-  font-weight: 500;
+#bc-inline-concierge {
+  display: block;
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: min(808px, calc(100vw - 48px));
+  max-width: 808px;
+  min-height: 190px;
+  margin: 8px 0 28px;
+  overflow: visible;
   color: var(--bc-text, #1f2937);
-  letter-spacing: 0.01em;
-}
-
-#bc-fab-button .bc-fab-beta {
   font-family: var(--bc-font, 'Trebuchet MS', Arial, sans-serif);
-  font-size: 11px;
-  font-weight: 600;
-  color: #6b7280;
-  background: #f3f4f6;
-  border-radius: 20px;
-  padding: 2px 8px;
-  letter-spacing: 0.04em;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  isolation: isolate;
+  transition: box-shadow 0.2s ease;
 }
 
-#bc-fab-button .bc-fab-arrow {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  margin-left: 2px;
+#bc-inline-concierge *,
+#bc-inline-concierge *::before,
+#bc-inline-concierge *::after {
+  box-sizing: border-box;
 }
 
-#bc-fab-button .bc-fab-arrow svg {
-  width: 18px;
-  height: 18px;
-}
-
-#bc-fab-button.bc-hidden {
-  opacity: 0 !important;
-  visibility: hidden !important;
+#bc-inline-concierge #brand-concierge-mount {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  visibility: hidden;
+  opacity: 0;
   pointer-events: none;
 }
 
-/* ── Modal backdrop ──────────────────────────────────────────── */
+#bc-inline-concierge #brand-concierge-mount > div {
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+}
+
+/* ── Baked welcome experience ────────────────────────────────── */
+
+#bc-inline-welcome {
+  position: relative;
+  z-index: 2;
+  min-height: 190px;
+}
+
+#bc-inline-welcome .bc-welcome-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 190px;
+  padding: 8px 0 16px;
+  text-align: center;
+}
+
+#bc-inline-welcome .bc-welcome-heading {
+  display: none;
+}
+
+#bc-inline-welcome .bc-welcome-subheading {
+  display: none;
+}
+
+#bc-inline-welcome .bc-welcome-prompt {
+  display: flex;
+  align-items: center;
+  width: min(680px, 100%);
+  min-height: 52px;
+  padding: 0 18px;
+  border: 1px solid rgba(49, 49, 49, 0.28);
+  border-radius: 28px;
+  color: var(--bc-text, #313131);
+  background: #ffffff;
+  box-shadow: 0 3px 10px rgba(49, 49, 49, 0.13);
+  cursor: text;
+  font: 400 14px/1.4 var(--bc-font, 'Trebuchet MS', Arial, sans-serif);
+  text-align: left;
+}
+
+#bc-inline-welcome .bc-welcome-prompt:hover,
+#bc-inline-welcome .bc-welcome-prompt:focus-visible {
+  border-color: var(--bc-primary, #dc1928);
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--bc-primary, #dc1928) 18%, transparent);
+}
+
+#bc-inline-welcome .bc-welcome-sparkle,
+#bc-inline-welcome .bc-welcome-suggestion > span:first-child {
+  flex: 0 0 auto;
+  margin-right: 10px;
+  color: var(--bc-primary, #dc1928);
+  font-size: 18px;
+}
+
+#bc-inline-welcome .bc-welcome-placeholder {
+  flex: 1;
+}
+
+#bc-inline-welcome .bc-welcome-send {
+  color: #9ca3af;
+  font-size: 20px;
+}
+
+#bc-inline-welcome .bc-welcome-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  width: min(700px, 100%);
+  margin-top: 20px;
+}
+
+#bc-inline-welcome .bc-welcome-suggestion {
+  display: flex;
+  align-items: center;
+  max-width: 330px;
+  min-height: 42px;
+  padding: 9px 16px;
+  border: 1px solid rgba(49, 49, 49, 0.08);
+  border-radius: 10px;
+  color: var(--bc-text, #313131);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 2px 6px rgba(49, 49, 49, 0.08);
+  cursor: pointer;
+  font: 400 13px/1.35 var(--bc-font, 'Trebuchet MS', Arial, sans-serif);
+  text-align: left;
+}
+
+#bc-inline-welcome .bc-welcome-suggestion:hover,
+#bc-inline-welcome .bc-welcome-suggestion:focus-visible {
+  border-color: var(--bc-primary, #dc1928);
+  outline: none;
+  transform: translateY(-1px);
+}
+
+#bc-inline-welcome .bc-welcome-disclaimer {
+  display: none;
+}
+
+#bc-modal-close {
+  display: none;
+}
+
+/* ── Engaged modal state ─────────────────────────────────────── */
 
 #bc-modal-backdrop {
   position: fixed !important;
-  top: 0 !important;
-  left: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
-  background: rgba(0, 20, 50, 0.5) !important;
+  inset: 0 !important;
   z-index: 10100 !important;
-  display: none !important;
+  visibility: hidden;
   opacity: 0;
-  transition: opacity 0.3s ease;
+  background: rgba(18, 0, 4, 0.58);
+  backdrop-filter: blur(5px);
+  transition: opacity 0.2s ease, visibility 0.2s ease;
 }
 
 #bc-modal-backdrop.bc-visible {
-  display: block !important;
+  visibility: visible;
   opacity: 1;
 }
 
-/* ── Chat modal ──────────────────────────────────────────────── */
+html.bc-modal-open {
+  overflow: hidden !important;
+}
 
-#bc-chat-modal {
+#bc-inline-concierge.bc-engaged {
   position: fixed !important;
   top: 50% !important;
   left: 50% !important;
-  transform: translate(-50%, -50%);
-  width: min(65vw, 900px);
-  height: min(82vh, 760px);
-  border-radius: 16px;
-  display: none;
-  flex-direction: column;
-  overflow: hidden;
-  box-shadow: 0 20px 60px rgba(0, 44, 95, 0.3);
   z-index: 10200 !important;
-  background: #ffffff;
-}
-
-#bc-chat-modal.bc-visible {
-  display: flex !important;
-}
-
-/* Modal header */
-#bc-chat-modal .bc-modal-hdr {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 20px;
-  flex-shrink: 0;
-  background: var(--bc-primary);
-}
-
-#bc-chat-modal .bc-modal-hdr__left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-#bc-chat-modal .bc-modal-hdr__icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: var(--bc-primary-dark);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-#bc-chat-modal .bc-modal-hdr__icon svg {
-  width: 18px;
-  height: 18px;
-  fill: #ffffff;
-}
-
-#bc-chat-modal .bc-modal-hdr__title {
-  font-size: 15px;
-  font-weight: 600;
-  color: #ffffff;
-  font-family: var(--bc-font);
-  letter-spacing: -0.01em;
-}
-
-#bc-chat-modal .bc-modal-hdr__controls {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-#bc-chat-modal .bc-ctrl-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22px;
-  line-height: 1;
-  color: rgba(255, 255, 255, 0.7);
-  transition: background 0.15s, color 0.15s;
-}
-
-#bc-chat-modal .bc-ctrl-btn:hover {
-  background: rgba(255, 255, 255, 0.15);
-  color: #ffffff;
-}
-
-/* Modal body */
-#bc-chat-modal .bc-modal-body {
-  flex: 1;
+  width: min(900px, calc(100vw - 48px)) !important;
+  max-width: 900px !important;
+  height: min(760px, calc(100vh - 48px)) !important;
+  min-height: 0 !important;
+  margin: 0 !important;
   overflow: hidden;
-  position: relative;
+  transform: translate(-50%, -50%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 28px 80px rgba(30, 0, 6, 0.42);
 }
 
-/* ── Brand Concierge mount ────────────────────────────────────── */
+#bc-inline-concierge.bc-engaged #bc-inline-welcome {
+  display: none;
+}
 
-#brand-concierge-mount {
-  width: 100%;
+#bc-inline-concierge.bc-engaged #brand-concierge-mount,
+#bc-inline-concierge.bc-engaged #brand-concierge-mount > div {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
   height: 100%;
+  min-height: 0;
+}
+
+#bc-inline-concierge.bc-engaged #bc-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid rgba(31, 41, 55, 0.12);
+  border-radius: 50%;
+  color: #313131;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 2px 8px rgba(31, 41, 55, 0.14);
+  cursor: pointer;
+  font: 400 26px/1 Arial, sans-serif;
+}
+
+#bc-inline-concierge.bc-engaged #bc-modal-close:hover {
+  color: #ffffff;
+  background: var(--bc-primary, #dc1928);
 }
 
 .bc-card__image {
@@ -251,15 +276,36 @@
   to   { opacity: 0; }
 }
 
-/* ── Mobile responsive ───────────────────────────────────────── */
-
 @media (max-width: 768px) {
-  #bc-chat-modal {
+  #bc-inline-concierge,
+  #bc-inline-welcome,
+  #bc-inline-welcome .bc-welcome-content {
+    min-height: 250px;
+  }
+
+  #bc-inline-concierge {
+    width: calc(100vw - 24px);
+    margin-bottom: 20px;
+    border-radius: 12px;
+  }
+
+  #bc-inline-welcome .bc-welcome-content {
+    padding: 8px 12px 16px;
+  }
+
+  #bc-inline-welcome .bc-welcome-suggestions {
+    gap: 8px;
+    margin-top: 20px;
+  }
+
+  #bc-inline-welcome .bc-welcome-suggestion {
+    width: 100%;
+    max-width: none;
+  }
+
+  #bc-inline-concierge.bc-engaged {
     width: 100vw !important;
     height: 100vh !important;
-    border-radius: 0 !important;
-    top: 0 !important;
-    left: 0 !important;
-    transform: none !important;
+    border-radius: 0;
   }
 }
